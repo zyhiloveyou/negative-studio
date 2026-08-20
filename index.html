@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>负片去色罩工作室 · Film Negative Studio</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand">
+      <span class="logo">🎞️</span>
+      <div class="brand-text">
+        <h1>负片去色罩工作室</h1>
+        <p class="sub">Film Negative Studio · 基于 darktable negadoctor / negfix8 算法</p>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="btn-demo" class="btn">🧪 示例负片</button>
+      <button id="btn-nikon" class="btn">📷 尼康 TIF 示例</button>
+      <button id="btn-open" class="btn primary">📂 打开图片</button>
+      <button id="btn-export-png" class="btn" disabled>导出 PNG</button>
+      <button id="btn-export-jpg" class="btn" disabled>导出 JPEG</button>
+    </div>
+    <input type="file" id="file-input" accept="image/*,.tif,.tiff" multiple hidden>
+  </header>
+
+  <main id="main">
+    <section id="viewer-wrap">
+      <canvas id="viewer"></canvas>
+      <div id="drop-hint" class="drop-hint">
+        <div class="drop-hint-inner">
+          <div class="big">📥</div>
+          <p>拖入负片扫描图，或 <b>点击打开</b> / <b>Ctrl+V 粘贴</b></p>
+          <p class="small">TIFF (尼康/爱普生扫描仪) / PNG / JPEG；16-bit TIFF 保留完整精度</p>
+        </div>
+      </div>
+      <div id="viewer-status">
+        <span id="status-text">未加载图片</span>
+        <span id="zoom-text"></span>
+      </div>
+      <div id="before-label" class="viewer-label hidden">原始负片（按住空格）</div>
+    </section>
+
+    <aside id="panel">
+      <div class="panel-scroll">
+
+        <!-- 批量列表（仅多图时显示） -->
+        <section class="panel-sec" id="batch-sec" style="display:none">
+          <h3>图片列表 <span id="batch-count" class="hint"></span></h3>
+          <div id="file-list"></div>
+          <div class="picker-row batch-actions">
+            <button id="btn-apply-all" class="btn picker">⇄ 参数应用到全部</button>
+            <button id="btn-export-all-png" class="btn picker">⬇ 批量导出 PNG</button>
+            <button id="btn-export-all-jpg" class="btn picker">⬇ 批量导出 JPEG</button>
+          </div>
+          <div id="batch-status" class="info small"></div>
+        </section>
+
+        <!-- 模式 -->
+        <section class="panel-sec">
+          <h3>介质模式</h3>
+          <div class="seg" id="mode-seg">
+            <button data-mode="c41" class="active">C-41 彩色负片</button>
+            <button data-mode="bw">黑白负片</button>
+            <button data-mode="positive">正片(不反转)</button>
+          </div>
+        </section>
+
+        <!-- 自动 -->
+        <section class="panel-sec">
+          <h3>去色罩</h3>
+          <button id="btn-auto" class="btn primary block">✨ 自动分析（去色罩 + 灰点 + 反差）</button>
+          <div id="auto-info" class="info small"></div>
+        </section>
+
+        <!-- 吸管 -->
+        <section class="panel-sec">
+          <h3>吸管工具 <span class="hint">点击图像取样</span></h3>
+          <div class="picker-row">
+            <button id="pick-base" class="btn picker" data-pick="base">🖌 基色<br><small>未曝光处→黑</small></button>
+            <button id="pick-grey" class="btn picker" data-pick="grey">🖌 灰点<br><small>中性灰处</small></button>
+            <button id="pick-high" class="btn picker" data-pick="high">🖌 高光<br><small>最亮处→白</small></button>
+          </div>
+          <div id="pick-status" class="info small"></div>
+        </section>
+
+        <!-- 基本调整 -->
+        <section class="panel-sec">
+          <h3>基本调整</h3>
+          <div class="ctl" data-param="exposure">
+            <label>曝光 <span class="val">0.00 EV</span></label>
+            <input type="range" min="-3" max="3" step="0.05" value="0">
+          </div>
+          <div class="ctl" data-param="gamma">
+            <label>显示 Gamma <span class="val">2.20</span></label>
+            <input type="range" min="1" max="4" step="0.05" value="2.2">
+          </div>
+          <div class="ctl" data-param="contrast">
+            <label>对比度 <span class="val">0</span></label>
+            <input type="range" min="-100" max="100" step="1" value="0">
+          </div>
+          <div class="ctl" data-param="saturation">
+            <label>饱和度 <span class="val">1.00</span></label>
+            <input type="range" min="0" max="2" step="0.01" value="1">
+          </div>
+          <div class="ctl" data-param="temp">
+            <label>色温 <span class="val">0</span></label>
+            <input type="range" min="-100" max="100" step="1" value="0">
+          </div>
+          <div class="ctl" data-param="tint">
+            <label>色调 <span class="val">0</span></label>
+            <input type="range" min="-100" max="100" step="1" value="0">
+          </div>
+          <div class="ctl" data-param="blackClip">
+            <label>黑场裁切 <span class="val">0.00</span></label>
+            <input type="range" min="0" max="0.5" step="0.005" value="0">
+          </div>
+          <div class="ctl" data-param="whiteClip">
+            <label>白场裁切 <span class="val">0.00</span></label>
+            <input type="range" min="0" max="0.5" step="0.005" value="0">
+          </div>
+          <div class="ctl" data-param="sharpen">
+            <label>锐化 <span class="val">0</span></label>
+            <input type="range" min="0" max="100" step="1" value="0">
+          </div>
+          <div class="ctl" data-param="inGamma">
+            <label>输入Gamma（线性化） <span class="val">1.00</span></label>
+            <input type="range" min="0.5" max="3.5" step="0.05" value="1">
+          </div>
+          <div class="ctl" data-param="Dref">
+            <label>高光密度（线性恢复参考） <span class="val">1.20</span></label>
+            <input type="range" min="0.3" max="3" step="0.05" value="1.2">
+          </div>
+          <div class="seg" id="printmode-seg">
+            <button data-pm="linear" class="active">线性恢复（数码）</button>
+            <button data-pm="paper">纸基曲线（模拟）</button>
+          </div>
+        </section>
+
+        <!-- 高级 -->
+        <section class="panel-sec">
+          <h3>高级（逐通道）</h3>
+          <div class="ctl" data-param="chanGamma.0">
+            <label>反差 · 红 <span class="val">1.00</span></label>
+            <input type="range" min="0.5" max="2" step="0.01" value="1">
+          </div>
+          <div class="ctl" data-param="chanGamma.1">
+            <label>反差 · 绿 <span class="val">1.00</span></label>
+            <input type="range" min="0.5" max="2" step="0.01" value="1">
+          </div>
+          <div class="ctl" data-param="chanGamma.2">
+            <label>反差 · 蓝 <span class="val">1.00</span></label>
+            <input type="range" min="0.5" max="2" step="0.01" value="1">
+          </div>
+          <div class="ctl" data-param="chanOffset.0">
+            <label>偏移 · 红 <span class="val">0.00 EV</span></label>
+            <input type="range" min="-2" max="2" step="0.05" value="0">
+          </div>
+          <div class="ctl" data-param="chanOffset.1">
+            <label>偏移 · 绿 <span class="val">0.00 EV</span></label>
+            <input type="range" min="-2" max="2" step="0.05" value="0">
+          </div>
+          <div class="ctl" data-param="chanOffset.2">
+            <label>偏移 · 蓝 <span class="val">0.00 EV</span></label>
+            <input type="range" min="-2" max="2" step="0.05" value="0">
+          </div>
+        </section>
+
+        <!-- 变换 -->
+        <section class="panel-sec">
+          <h3>变换</h3>
+          <div class="picker-row">
+            <button id="rot-cw" class="btn picker">⟳ 右转90°</button>
+            <button id="rot-ccw" class="btn picker">⟲ 左转90°</button>
+            <button id="flip-h" class="btn picker">⇋ 水平翻转</button>
+            <button id="flip-v" class="btn picker">⇵ 垂直翻转</button>
+          </div>
+        </section>
+
+        <!-- 直方图 -->
+        <section class="panel-sec">
+          <h3>直方图</h3>
+          <canvas id="histogram" width="280" height="90"></canvas>
+        </section>
+
+        <section class="panel-sec small help">
+          <b>快捷键：</b>空格=对比原图 · 滚轮=缩放 · 拖动=平移 · 双击=复位视图
+        </section>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script src="js/pipeline.js"></script>
+<script src="js/autoconfig.js"></script>
+<script src="js/tiff.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

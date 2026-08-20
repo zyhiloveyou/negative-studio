@@ -1,0 +1,13 @@
+# 隐私：用户私人扫描照片（勿上传）
+tif 示例/
+demo/kodak-test/
+
+# 参考源码副本（第三方 GPL，仅本地研究用；README 已注明来源链接）
+research/
+
+# 系统文件
+.DS_Store
+*.log
+
+# 临时
+tmp/
